@@ -23,14 +23,14 @@ on:
         default: 'main'
         required: false
         type: string
-      SPIRV_Commit_Hash:
-        description: 'SPIRV-Docs Commit hash (branch name or tag) to use passed from the caller workflow'
-        default: 'antora'
-        required: false
-        type: string
       GLSL_Commit_Hash:
         description: 'GLSL Commit hash (branch name or tag) to use passed from the caller workflow'
         default: 'main'
+        required: false
+        type: string
+      SPIRV_Commit_Hash:
+        description: 'SPIRV-Docs Commit hash (branch name or tag) to use passed from the caller workflow'
+        default: 'antora'
         required: false
         type: string
       Guide_Commit_Hash:
@@ -38,13 +38,13 @@ on:
         default: 'main'
         required: false
         type: string
-      DOC_Commit_Hash:
-        description: 'Docs Commit hash (branch name or tag) to use passed from the caller workflow'
+      Samples_Commit_Hash:
+        description: 'Samples Commit hash (branch name or tag) to use passed from the caller workflow'
         default: 'main'
         required: false
         type: string
-      Samples_Commit_Hash:
-        description: 'Samples Commit hash (branch name or tag) to use passed from the caller workflow'
+      DOC_Commit_Hash:
+        description: 'Docs Commit hash (branch name or tag) to use passed from the caller workflow'
         default: 'main'
         required: false
         type: string
@@ -58,8 +58,8 @@ on:
         default: true
         required: false
         type: boolean
-      Include_Guide:
-        description: 'Should include the Vulkan-Guide module'
+      Include_GLSL:
+        description: 'Should include the GLSL module'
         default: true
         required: false
         type: boolean
@@ -68,18 +68,18 @@ on:
         default: true
         required: false
         type: boolean
-      Include_GLSL:
-        description: 'Should include the GLSL module'
-        default: true
-        required: false
-        type: boolean
-      Include_Docs:
-        description: 'Should include the Vulkan-Docs module'
+      Include_Guide:
+        description: 'Should include the Vulkan-Guide module'
         default: true
         required: false
         type: boolean
       Include_Samples:
         description: 'Should include the Vulkan-Samples module'
+        default: true
+        required: false
+        type: boolean
+      Include_Docs:
+        description: 'Should include the Vulkan-Docs module'
         default: true
         required: false
         type: boolean
@@ -139,14 +139,6 @@ jobs:
           path: build/ui-bundle.zip
           key: ${{ runner.os }}-ui-${{ hashFiles('src/**', 'package-lock.json', 'gulpfile.js') }}
 
-      - name: "checkout SPIR-V Specification"
-        if: ${{ (github.event.inputs.Include_SPIRV || 'true') != 'false' }}
-        uses: actions/checkout@v5
-        with:
-          repository: KhronosGroup/SPIRV-Docs
-          path: ./SPIRV-Docs
-          ref: ${{ inputs.SPIRV_Commit_Hash > '' && inputs.SPIRV_Commit_Hash || 'main' }}
-
       - name: "checkout GLSL"
         if: ${{ (github.event.inputs.Include_GLSL || 'true') != 'false' }}
         uses: actions/checkout@v5
@@ -154,6 +146,16 @@ jobs:
           repository: KhronosGroup/GLSL
           path: ./GLSL
           ref: ${{ inputs.GLSL_Commit_Hash > '' && inputs.GLSL_Commit_Hash || 'main' }}
+
+      - name: "checkout SPIR-V Specification"
+        if: ${{ (github.event.inputs.Include_SPIRV || 'true') != 'false' }}
+        uses: actions/checkout@v5
+        with:
+          repository: KhronosGroup/SPIRV-Docs
+          path: ./SPIRV-Docs
+          submodules: true
+          # Temporary default, until SPIR-V build is included in 'main' branch
+          ref: ${{ inputs.SPIRV_Commit_Hash > '' && inputs.SPIRV_Commit_Hash || 'antora' }}
 
       - name: "checkout Vulkan Guide"
         if: ${{ (github.event.inputs.Include_Guide || 'true') != 'false' }}
@@ -163,14 +165,6 @@ jobs:
           path: ./Vulkan-Guide
           ref: ${{ inputs.Guide_Commit_Hash > '' && inputs.Guide_Commit_Hash || 'main' }}
 
-      - name: "Checkout Vulkan Docs"
-        if: ${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}
-        uses: actions/checkout@v5
-        with:
-          repository: KhronosGroup/Vulkan-Docs
-          path: ./Vulkan-Docs
-          ref: ${{ inputs.DOC_Commit_Hash > '' && inputs.DOC_Commit_Hash || 'main' }}
-
       - name: "Checkout Vulkan Samples"
         if: ${{ (github.event.inputs.Include_Samples || 'true') != 'false' }}
         uses: actions/checkout@v5
@@ -178,6 +172,14 @@ jobs:
           repository: KhronosGroup/Vulkan-Samples
           path: ./Vulkan-Samples
           ref: ${{ inputs.Samples_Commit_Hash > '' && inputs.Samples_Commit_Hash || 'main' }}
+
+      - name: "Checkout Vulkan Specification"
+        if: ${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}
+        uses: actions/checkout@v5
+        with:
+          repository: KhronosGroup/Vulkan-Docs
+          path: ./Vulkan-Docs
+          ref: ${{ inputs.DOC_Commit_Hash > '' && inputs.DOC_Commit_Hash || 'main' }}
 
       - name: "Checkout Vulkan Tutorial"
         if: ${{ (github.event.inputs.Include_Tutorial || 'true') != 'false' }}
@@ -240,8 +242,8 @@ jobs:
 
       - name: "prepare repos with make (parallel)"
         run: |
-          if [[ "${{ (github.event.inputs.Include_SPIRV || 'true') != 'false' }}" == "true" ]]; then make prep-spirv & fi
           if [[ "${{ (github.event.inputs.Include_GLSL || 'true') != 'false' }}" == "true" ]]; then make prep-glsl & fi
+          if [[ "${{ (github.event.inputs.Include_SPIRV || 'true') != 'false' }}" == "true" ]]; then make prep-spirv & fi
           if [[ "${{ (github.event.inputs.Include_Guide || 'true') != 'false' }}" == "true" ]]; then make prep-guide & fi
           if [[ "${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}" == "true" ]]; then make prep-docs & fi
           wait
@@ -254,11 +256,11 @@ jobs:
       - name: "Prepare Antora Playbook"
         run: |
           python3 docs-site/prepare_playbook.py \
-            --guide "${{ (github.event.inputs.Include_Guide || 'true') != 'false' }}" \
-            --spirv "${{ (github.event.inputs.Include_SPIRV || 'true') != 'false' }}" \
             --glsl "${{ (github.event.inputs.Include_GLSL || 'true') != 'false' }}" \
-            --docs "${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}" \
+            --spirv "${{ (github.event.inputs.Include_SPIRV || 'true') != 'false' }}" \
+            --guide "${{ (github.event.inputs.Include_Guide || 'true') != 'false' }}" \
             --samples "${{ (github.event.inputs.Include_Samples || 'true') != 'false' }}" \
+            --docs "${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}" \
             --tutorial "${{ (github.event.inputs.Include_Tutorial || 'true') != 'false' }}" \
             --attachments "${{ (github.event.inputs.Include_Attachments || 'true') != 'false' }}" \
             --optimize "${{ github.event.inputs.Optimize_Images == 'true' }}"
