@@ -19,17 +19,18 @@
 # 'build-ui' - builds the Antora UI package.
 # 'prep-sources' - prepare each repository's files for Antora.
 # This has subtargets for the separate repos:
-#   'prep-docs' - Vulkan-Docs (specification and feature description
-#	components
-#   'prep-glsl' - OpenGL Shading Language specification
+#   'prep-opencl' - OpenCL Specification
+#   'prep-glsl' - OpenGL Shading Language Specification
 #   'prep-guide' - Vulkan Guide
 #   'prep-samples' - Vulkan Samples
+#   'prep-docs' - Vulkan Specification, Feature Descriptions,
+#	and Reference Pages
 #   'prep-tutorials' - Vulkan Tutorials
 # 'build-site' - builds the Antora site after prep-sources.
 # 'clean' - cleans the Antora site
 
 # UI and component repositories which must exist as subdirectories to build
-REPONAMES = GLSL Vulkan-Guide Vulkan-Samples Vulkan-Tutorial Vulkan-Docs
+REPONAMES = OpenCL-Docs GLSL Vulkan-Guide Vulkan-Samples Vulkan-Docs Vulkan-Tutorial
 
 # Directories (mostly repos) with their own npm infrastructure
 DIRSWITHNODE = . docs-site Vulkan-Docs
@@ -66,16 +67,10 @@ build-ui:
 	cp build/ui-bundle.zip docs-site
 
 # Prepare component antora sources
-prep-sources: prep-glsl prep-guide prep-samples prep-tutorial prep-docs
+prep-sources: prep-opencl prep-glsl prep-guide prep-samples prep-docs prep-tutorial
 
-# Prepare Vulkan-Docs
-GENPATH = Vulkan-Docs/antora/spec/modules/ROOT/partials/gen
-prep-docs:
-	cd Vulkan-Docs && ./makeSpec -clean -spec all setup_antora -j$(shell nproc)
-	cp $(GENPATH)/apimap.cjs \
-	   $(GENPATH)/pageMap.cjs \
-	   $(GENPATH)/xrefMap.cjs \
-	   docs-site/js/
+prep-opencl:
+	make -C OpenCL-Docs clean setup_antora
 
 prep-glsl:
 	make -C GLSL clean setup_antora
@@ -85,6 +80,14 @@ prep-guide:
 
 prep-samples:
 	cd Vulkan-Samples && cmake -H"." -B"build/unix" -DVKB_GENERATE_ANTORA_SITE=ON
+
+GENPATH = Vulkan-Docs/antora/spec/modules/ROOT/partials/gen
+prep-docs:
+	cd Vulkan-Docs && ./makeSpec -clean -spec all setup_antora -j$(shell nproc)
+	cp $(GENPATH)/apimap.cjs \
+	   $(GENPATH)/pageMap.cjs \
+	   $(GENPATH)/xrefMap.cjs \
+	   docs-site/js/
 
 prep-tutorial:
 	make -C Vulkan-Tutorial/antora setup_tutorial
