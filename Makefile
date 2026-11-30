@@ -85,7 +85,7 @@ prep-glsl:
 
 prep-spirv:
 	$(MAKE) -C SPIRV-Docs build-printspec
-	$(MAKE) -C SPIRV-Docs/specs clean setup_spirv_antora
+	$(MAKE) -C SPIRV-Docs/specs DOS2UNIX=true clean setup_spirv_antora
 
 prep-guide:
 	make -C Vulkan-Guide -f antora/Makefile clean setup
