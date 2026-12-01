@@ -1,14 +1,52 @@
 // Copyright 2022-2023 The Khronos Group Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+// The generated maps come in two sets: Vulkan (js/*.cjs) and OpenXR
+// (js/openxr/*.cjs). Their keys overlap (e.g. 'introduction' maps to
+// different pages), so a preprocessor selects the set for the component of
+// each page before it is converted.
+const mapSets = {
+    vulkan: {
+        apiNames: require('./apimap.cjs'),
+        xrefMap: require('./xrefMap.cjs'),
+        pageMap: require('./pageMap.cjs'),
+    },
+    openxr: {
+        apiNames: require('./openxr/apimap.cjs'),
+        xrefMap: require('./openxr/xrefMap.cjs'),
+        pageMap: require('./openxr/pageMap.cjs'),
+    },
+}
+
 // The dictionaries of API entities
-const apiNames = require('./apimap.cjs')
+let apiNames = mapSets.vulkan.apiNames
 
 // The dictionary mapping anchors -> (page anchor, title)
-const xrefMap = require('./xrefMap.cjs')
+let xrefMap = mapSets.vulkan.xrefMap
 
 // The dictionary mapping page anchor -> page path
-const pageMap = require('./pageMap.cjs')
+let pageMap = mapSets.vulkan.pageMap
+
+// True while converting a page of an OpenXR component
+let isOpenXR = false
+
+// Names not starting with Xr/xr/XR_ belong to other APIs (Vulkan, D3D, GL,
+// platform headers) which the OpenXR maps do not describe and cannot link to.
+function isExternalName (name) {
+    return !/^(Xr|xr|XR_)/.test(name)
+}
+
+function selectMapsForDocument () {
+    this.process((doc, reader) => {
+        const component = doc.getAttribute('page-component-name') || ''
+        isOpenXR = component.startsWith('openxr')
+        const set = isOpenXR ? mapSets.openxr : mapSets.vulkan
+        apiNames = set.apiNames
+        xrefMap = set.xrefMap
+        pageMap = set.pageMap
+        return reader
+    })
+}
 
 normalAttribs = { 'attributes' : { 'subs' : 'normal' } }
 
@@ -305,6 +343,9 @@ function makeAPIlink(context, parent, target, attrs, supported, alias, nonexiste
             //    parent.getLogger().info(msg)
             //}
             // Fall through
+        } else if (isOpenXR && isExternalName(linkxref)) {
+            // An entity of another API (e.g. VK_*, D3D12_*): not linkable
+            return context.createInline(parent, 'quoted', `<code>${linkxref}</code>`)
         } else {
             // Suppress warnings for apiext: macros as this is such a common case
             if (macroname != 'apiext') {
@@ -382,6 +423,13 @@ function makeAPIlink(context, parent, target, attrs, supported, alias, nonexiste
         // The target doesn't exist in the xrefMap, so we don't know where to
         // direct it. Just return a text span.
 
+        // The OpenXR spec has no anchors for many valid API names (defines,
+        // extension name / spec version constants, version feature macros),
+        // so for OpenXR this is expected: use a plain code span.
+        if (isOpenXR) {
+            return context.createInline(parent, 'quoted', `<code>${linkname}</code>`)
+        }
+
         msg = `Textifying link macro target ${linkxref} (cannot rewrite xref for target)`
         parent.getLogger().warn(msg)
 
@@ -393,10 +441,17 @@ function makeAPIlink(context, parent, target, attrs, supported, alias, nonexiste
 // This doesn't (can't) validate the entity name
 function reflinkInlineMacro () {
     this.named('reflink')
-    this.match(/reflink:([-\w]+)/)
+    // Dotted names (e.g. Android permission strings such as
+    // com.picovr.permission.SPATIAL_DATA) are one target; a sentence-ending
+    // period is not part of it.
+    this.match(/reflink:([-\w]+(?:\.[A-Za-z_][-\w]*)*)/)
     this.parseContentAs('text')
 
     this.process((parent, target, attrs) => {
+        // Dotted permission strings in OpenXR are not pages or anchors
+        if (isOpenXR && target.includes('.')) {
+            return this.createInline(parent, 'quoted', `<code>${target}</code>`)
+        }
         // parent.getLogger().warn('log message from reflink:')
         if (parent.getDocument().getAttribute('cross-file-links')) {
             // This attribute is only set for independent refpages, so the
@@ -417,7 +472,11 @@ function dlinkInlineMacro () {
 
     this.process((parent, target, attrs) => {
         return makeAPIlink(this, parent, target, attrs,
-            (name) => { return apiNames.defines.hasOwnProperty(name) },
+            // OpenXR's platform/graphics-API guard macros (XR_USE_*,
+            // XR_NO_STDINT_H) are not registry defines, but are anchored in
+            // the spec and so are in the xrefMap.
+            (name) => { return apiNames.defines.hasOwnProperty(name) ||
+                               (isOpenXR && xrefMap.xrefMap.hasOwnProperty(name)) },
             apiNames.alias, apiNames.nonexistent, norewrite)
     })
 }
@@ -430,7 +489,9 @@ function elinkInlineMacro () {
 
     this.process((parent, target, attrs) => {
         return makeAPIlink(this, parent, target, attrs,
-            (name) => { return apiNames.enums.hasOwnProperty(name) },
+            // OpenXR also uses elink: for flags types
+            (name) => { return apiNames.enums.hasOwnProperty(name) ||
+                               (isOpenXR && apiNames.flags.hasOwnProperty(name)) },
             apiNames.alias, apiNames.nonexistent, norewrite)
     })
 }
@@ -580,6 +641,7 @@ module.exports.register = function register (registry) {
             for (const element of extensions) {
                 this.inlineMacro(element)
             }
+            this.preprocessor(selectMapsForDocument)
             this.postprocessor(flattenNestedLinks)
             this.postprocessor(titlesAsHeadings)
 
@@ -593,6 +655,7 @@ module.exports.register = function register (registry) {
         for (const element of extensions) {
             registry.inlineMacro(element)
         }
+        registry.preprocessor(selectMapsForDocument)
         registry.postprocessor(flattenNestedLinks)
         registry.postprocessor(titlesAsHeadings)
 

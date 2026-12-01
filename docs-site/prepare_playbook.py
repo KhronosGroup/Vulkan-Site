@@ -82,7 +82,7 @@ def main():
         'GLSL': args.glsl.lower() == 'true',
         'Vulkan-Docs': args.docs.lower() == 'true',
         'Vulkan-Samples': args.samples.lower() == 'true',
-        'Vulkan-Tutorial': args.tutorial.lower() == 'true'
+        'Vulkan-Tutorial': args.tutorial.lower() == 'true',
         'OpenXR-Docs': args.openxr.lower() == 'true',
     }
 
@@ -93,7 +93,7 @@ def main():
         {'url': '../GLSL', 'branches': 'HEAD', 'start_paths': 'antora, antora/glslext', 'name': 'GLSL'},
         {'url': '../Vulkan-Docs', 'branches': 'HEAD', 'start_paths': 'antora/spec, antora/features, antora/refpages', 'name': 'Vulkan-Docs'},
         {'url': '../Vulkan-Samples', 'branches': 'HEAD', 'start_path': 'antora', 'name': 'Vulkan-Samples'},
-        {'url': '../Vulkan-Tutorial', 'branches': 'HEAD', 'start_path': 'antora', 'name': 'Vulkan-Tutorial'}
+        {'url': '../Vulkan-Tutorial', 'branches': 'HEAD', 'start_path': 'antora', 'name': 'Vulkan-Tutorial'},
         {'url': '../OpenXR-Docs', 'branches': 'HEAD', 'start_paths': 'specification/antora/openxr', 'name': 'OpenXR-Docs'},
     ]
 
@@ -107,14 +107,14 @@ def main():
     playbook['content']['sources'] = new_sources
 
     # Ensure .cjs files exist to avoid extension loading failure if Docs are excluded
-    js_dir = 'docs-site/js'
-    if not os.path.exists(js_dir):
-        os.makedirs(js_dir)
-    for f in ['apimap.cjs', 'pageMap.cjs', 'xrefMap.cjs']:
-        path = os.path.join(js_dir, f)
-        if not os.path.exists(path):
-            with open(path, 'w') as out:
-                out.write('module.exports = {};\n')
+    # (js/openxr/ holds the OpenXR set, selected per component by specmacros.js)
+    for js_dir in ['docs-site/js', 'docs-site/js/openxr']:
+        os.makedirs(js_dir, exist_ok=True)
+        for f in ['apimap.cjs', 'pageMap.cjs', 'xrefMap.cjs']:
+            path = os.path.join(js_dir, f)
+            if not os.path.exists(path):
+                with open(path, 'w') as out:
+                    out.write('module.exports = {};\n')
 
     with open(playbook_path, 'w') as f:
         yaml.dump(playbook, f, default_flow_style=False)
