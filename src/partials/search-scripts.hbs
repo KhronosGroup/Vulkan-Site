@@ -9,9 +9,18 @@ window.addEventListener('DOMContentLoaded', function(){
   try {
     var script = document.getElementById('search-ui-script');
     var siteRoot = (script && script.getAttribute('data-site-root-path')) || '';
-    var manifestUrl = siteRoot + '/search-index/manifest.json';
+    // Search is limited to the API the page belongs to (OpenXR or Vulkan):
+    // each has its own manifest listing only that API's search modules.
+    var group = document.documentElement.getAttribute('data-api') === 'openxr' ? 'openxr' : 'vulkan';
+    var manifestUrl = siteRoot + '/search-index/manifest-' + group + '.json';
     fetch(manifestUrl)
       .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('manifest not found')) })
+      .catch(function () {
+        // Site built without per-group manifests: use the full one (the UI
+        // then limits it to the group itself).
+        return fetch(siteRoot + '/search-index/manifest.json')
+          .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('manifest not found')) })
+      })
       .then(function (manifest) { antoraSearch.bootstrap(lunr, manifest, siteRoot); })
       .catch(function () {
         var s = document.createElement('script');
