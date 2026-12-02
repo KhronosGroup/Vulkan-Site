@@ -298,3 +298,44 @@ jobs:
               --prerelease
           fi
           gh release upload "$TAG" "$FILE" --clobber
+
+      # Same trust restrictions and mechanism as the Vulkan index above, for
+      # the separate OpenXR docs MCP endpoint (its own release tag/asset).
+      # The artifact only exists when the build included the OpenXR component,
+      # so a missing artifact is tolerated and nothing is published then.
+      - name: "Download OpenXR docs MCP index artifact"
+        id: openxr_index
+        continue-on-error: true
+        if: >-
+          steps.meta.outputs.generate_man_pages == 'true' &&
+          steps.meta.outputs.is_pr != 'true' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        uses: actions/download-artifact@v8
+        with:
+          name: openxrDocsIndex
+          path: openxr-docs-index
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: "Publish OpenXR docs MCP index release asset"
+        if: >-
+          steps.openxr_index.outcome == 'success' &&
+          hashFiles('openxr-docs-index/openxr-docs-index.db') != '' &&
+          steps.meta.outputs.generate_man_pages == 'true' &&
+          steps.meta.outputs.is_pr != 'true' &&
+          github.event.workflow_run.head_branch == 'main' &&
+          github.event.workflow_run.head_repository.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="openxr-docs-index-latest"
+          FILE="openxr-docs-index/openxr-docs-index.db"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --title "OpenXR docs MCP index (latest)" \
+              --notes "Rolling release: always the most recently built OpenXR docs index for the OpenXR docs MCP server. Not a versioned release." \
+              --prerelease
+          fi
+          gh release upload "$TAG" "$FILE" --clobber
