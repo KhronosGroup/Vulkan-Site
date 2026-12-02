@@ -585,6 +585,12 @@ module.exports.register = function register (registry) {
     const BLOCK_TITLES = new Set(['Valid Usage (Implicit)', 'Valid Usage', 'Return Codes',
         'Structure Chaining', 'Host Synchronization', 'Command Properties', 'Conditional Rendering'])
     const ADMONITION_LABELS = new Set(['Note', 'Tip', 'Warning', 'Caution', 'Important'])
+    // The OpenXR spec labels many more blocks than the Vulkan list above
+    // ("Member Descriptions", "Parameter Descriptions", "Thread Safety", ...),
+    // so there every block title is a heading except numbered captions
+    // ("Figure 1. ...", "Table 3. ...", "Example 2. ...", "Listing 4. ..."),
+    // which really are captions.
+    const CAPTION = /^(Figure|Table|Example|Listing) \d+\./
     const titlesAsHeadings = function () {
         this.process(function (doc, output) {
             let level = 1
@@ -595,7 +601,10 @@ module.exports.register = function register (registry) {
                         level = Number(headingLevel)
                         return match
                     }
-                    if (!(iconCell ? ADMONITION_LABELS.has(text) : BLOCK_TITLES.has(text))) return match
+                    const isLabel = iconCell
+                        ? ADMONITION_LABELS.has(text)
+                        : BLOCK_TITLES.has(text) || (isOpenXR && !CAPTION.test(text))
+                    if (!isLabel) return match
                     const tag = 'h' + Math.min(level + 1, 6)
                     return (iconCell || '') + '<' + tag + ' class="title block-title">' + text + '</' + tag + '>'
                 })
