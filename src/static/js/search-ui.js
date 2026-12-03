@@ -561,7 +561,31 @@
     searchResultContainer.innerHTML = '';
   }
 
+  // Search is limited to the API the page belongs to: pages of the OpenXR
+  // components search only OpenXR, every other page (the Vulkan sites listed
+  // under Specs) only the Vulkan components, and vice versa. The layout marks
+  // OpenXR pages with data-api="openxr" on <html>.
+  function componentGroup (component) {
+    return typeof component === 'string' && component.startsWith('openxr') ? 'openxr' : 'vulkan'
+  }
+
+  const searchGroup = typeof document !== 'undefined' && document.documentElement &&
+    typeof document.documentElement.getAttribute === 'function' &&
+    document.documentElement.getAttribute('data-api') === 'openxr'
+    ? 'openxr'
+    : 'vulkan';
+
+  // The manifest entries (see antora-search-groups) that belong to `group`.
+  function modulesForGroup (modules, group) {
+    return (modules || []).filter((mod) => componentGroup(mod.component) === group)
+  }
+
   function filter (result, documents) {
+    result = result.filter((item) => {
+      const doc = documents[item.ref.split('-')[0]];
+      // Only a known document of the other API is dropped.
+      return !doc || componentGroup(doc.component) === searchGroup
+    });
     const facetFilter = facetFilterInput && facetFilterInput.checked && facetFilterInput.dataset.facetFilter;
     if (facetFilter) {
       const [field, value] = facetFilter.split(':');
@@ -1026,12 +1050,13 @@
     }
     // Show components in the order set by `component_order` in the playbook.
     for (const { mod, result } of orderByManifestOrder(groups)) {
+      // A module without hits adds nothing: an empty dataset would show as
+      // a blank box above the results.
+      if (result.length === 0) continue
+      any = true;
       const dataset = document.createElement('div');
       dataset.classList.add('search-result-dataset');
-      if (result.length > 0) {
-        any = true;
-        createSearchResult(result, mod.store, dataset);
-      }
+      createSearchResult(result, mod.store, dataset);
       frag.appendChild(dataset);
     }
     if (!any) {
@@ -1070,8 +1095,11 @@
         }
       }
 
-      const first = manifestObj.modules[0];
-      totalModules = manifestObj.modules.length;
+      // Only this page's API: a per-group manifest already is, the full one
+      // is narrowed here.
+      const modules = modulesForGroup(manifestObj.modules, searchGroup);
+      const first = modules[0];
+      totalModules = modules.length;
       if (!first) return
       await loadModuleEntry(lunr, first);
       enableSearchInput(true);
@@ -1079,7 +1107,7 @@
 
       const startBackgroundOnce = (() => {
         let started = false;
-        const rest = manifestObj.modules.slice(1);
+        const rest = modules.slice(1);
         const loadNext = async (i) => {
           if (i >= rest.length) return
           try {
@@ -1131,6 +1159,8 @@
   exports.findResults = findResults;
   exports.searchWithUnderscoreFallback = searchWithUnderscoreFallback;
   exports.orderByManifestOrder = orderByManifestOrder;
+  exports.componentGroup = componentGroup;
+  exports.modulesForGroup = modulesForGroup;
   exports.filter = filter;
   exports.highlightHit = highlightHit;
   exports.highlightText = highlightText;

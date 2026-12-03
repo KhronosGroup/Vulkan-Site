@@ -29,6 +29,9 @@ const {
   search,
   buildFilteredIndex,
   highlightHit,
+  componentGroup,
+  modulesForGroup,
+  filter,
 } = require('../src/static/js/search-ui.js')
 
 delete global.document
@@ -287,5 +290,38 @@ describe('buildFilteredIndex', () => {
   it('handles documents without titles', () => {
     const index = buildFilteredIndex([{ ...docs[0], titles: undefined }])
     assert.ok(index.search('instance').length > 0)
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Search is limited to the API of the page: OpenXR or Vulkan
+// ---------------------------------------------------------------------------
+
+describe('search groups', () => {
+  it('puts openxr components in the openxr group and everything else in vulkan', () => {
+    assert.equal(componentGroup('openxr'), 'openxr')
+    assert.equal(componentGroup('openxr-refpages'), 'openxr')
+    for (const component of ['spec', 'refpages', 'guide', 'samples', 'tutorial', 'glsl', 'glslext', 'features']) {
+      assert.equal(componentGroup(component), 'vulkan', component)
+    }
+    assert.equal(componentGroup(undefined), 'vulkan')
+  })
+
+  it('selects only the manifest modules of the group', () => {
+    const modules = [
+      { id: 'spec-root', component: 'spec' },
+      { id: 'openxr-root', component: 'openxr' },
+      { id: 'guide-root', component: 'guide' },
+    ]
+    assert.deepEqual(modulesForGroup(modules, 'vulkan').map((m) => m.id), ['spec-root', 'guide-root'])
+    assert.deepEqual(modulesForGroup(modules, 'openxr').map((m) => m.id), ['openxr-root'])
+    assert.deepEqual(modulesForGroup(undefined, 'vulkan'), [])
+  })
+
+  it('drops hits on documents of the other API (the test page is a Vulkan page)', () => {
+    const documents = { 1: { component: 'spec' }, 2: { component: 'openxr' } }
+    const result = [{ ref: '1' }, { ref: '2' }, { ref: '3' }]
+    // 3 is unknown, which is kept: only a known document of the other API goes.
+    assert.deepEqual(filter(result, documents).map((r) => r.ref), ['1', '3'])
   })
 })

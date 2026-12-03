@@ -91,16 +91,16 @@ prep-tutorial:
 	make -C Vulkan-Tutorial/antora setup_tutorial
 
 # Prepare OpenXR-Docs
-#@ TODO: if XR and Vulkan spec builds are to be combined, figure out how to
-#@ merge or select these identically-named JavaScript files used in custom
-#@ macros.
+# The OpenXR macro maps are kept in docs-site/js/openxr/ because their keys
+# overlap with the Vulkan maps; specmacros.js selects the set per component.
 OPENXR_GENPATH = OpenXR-Docs/specification/antora/openxr/modules/ROOT/partials/generated
 prep-openxr:
 	cd OpenXR-Docs/specification && ./makeSpec -clean -spec all setup_antora -j$(shell nproc)
+	mkdir -p docs-site/js/openxr
 	cp $(OPENXR_GENPATH)/apimap.cjs \
 	   $(OPENXR_GENPATH)/pageMap.cjs \
 	   $(OPENXR_GENPATH)/xrefMap.cjs \
-	   docs-site/js/
+	   docs-site/js/openxr/
 
 # Build Antora site
 # CI is needed as an environment variable which helps cause suppression
