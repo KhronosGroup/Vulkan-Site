@@ -62,8 +62,10 @@ function normativeInlineMacro () {
     this.named('@normative')
     this.match(/(can|cannot|may|must|optional|optionally|required|should):/)
 
-        //@ Need to make this actually return that style (<strong class="purple"> in HTML)
+    // OpenXR styles these bold purple, as its specification does
     this.process((parent, target, attrs) => {
+        if (isOpenXR)
+            return this.createInline(parent, 'quoted', target, { type: 'strong', attributes: { role: 'purple' } })
         return this.createInline(parent, 'quoted', `*${target}*`, normalAttribs)
     })
 }
