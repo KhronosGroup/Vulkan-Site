@@ -23,14 +23,14 @@ def clean_attachments(attachments_arg):
             print(f"Cleaning attachments: {attachments_dir}")
             # Remove known large directories
             for d in ['venv', 'node_modules', 'third_party', 'cmake-build-debug', 'build', 'lib', 'ort_gpu', 'build_integration_test', '__pycache__']:
-                subprocess.run(['find', attachments_dir, '-type', 'd', '-name', d, '-prune', '-exec', 'rm', '-rf', '{}', '+'])
+                subprocess.run(['find', '-P', attachments_dir, '-type', 'd', '-name', d, '-prune', '-exec', 'rm', '-rf', '{}', '+'])
 
             # Specifically remove Assets and assets directories which are not needed for the published tutorial site
             # as requested by the user.
-            subprocess.run(['find', attachments_dir, '-type', 'd', '(', '-name', 'Assets', '-o', '-name', 'assets', ')', '-exec', 'rm', '-rf', '{}', '+'])
+            subprocess.run(['find', '-P', attachments_dir, '-type', 'd', '(', '-name', 'Assets', '-o', '-name', 'assets', ')', '-exec', 'rm', '-rf', '{}', '+'])
 
             # Remove any large files that shouldn't be published as attachments
-            subprocess.run(['find', attachments_dir, '-type', 'f', '(',
+            subprocess.run(['find', '-P', attachments_dir, '-type', 'f', '(',
                             '-name', '*.zip', '-o',
                             '-name', '*.tar.gz', '-o',
                             '-name', '*.pdf', '-o',
