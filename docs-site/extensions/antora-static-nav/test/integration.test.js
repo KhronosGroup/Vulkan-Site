@@ -289,4 +289,35 @@ describe('register integration', () => {
     assert.ok(!navJs.includes('href=\\"../index.html\\"'),
       'rebased nav must not retain the original ../index.html')
   })
+
+  // Regression for issue #238: component explorer links climbed out of the
+  // component root, and rebasing dropped their "../" segments, producing URLs
+  // such as tutorial/latest/features/latest/features/index.html.
+  for (const sampleDir of ['', 'chapter/sub']) {
+    it(`keeps links to other components when sampling from "${sampleDir || '.'}"`, () => {
+      const target = 'features/latest/features/index.html'
+      const makeTutorialPage = (dir) => {
+        const outDir = path.posix.join('tutorial/latest', dir)
+        const href = path.posix.relative(outDir, target)
+        const page = makePage('tutorial', 'latest', 'ROOT', 'page.html',
+          `<div id="split-0"><a href="${href}">Features</a>${'x'.repeat(60_000)}</div>`)
+        page.out.dirname = outDir
+        page.out.path = `${outDir}/page.html`
+        return page
+      }
+      const pages = [sampleDir, '', 'a', 'a/b/c'].map(makeTutorialPage)
+      const outDirs = pages.map((p) => p.out.dirname)
+
+      const ctx = makeContext(pages)
+      ctx.fire('pagesComposed')
+      const navJs = ctx._addedFiles[0].contents.toString('utf8')
+
+      pages.forEach((page, i) => {
+        const html = page.contents.toString('utf8')
+        const prefix = JSON.parse(/__antoraStaticNav\(("[^"]*")\)/.exec(html)[1])
+        const href = /href=\\"([^"\\]*)\\"/.exec(navJs)[1]
+        assert.equal(path.posix.join(outDirs[i], prefix + href), target)
+      })
+    })
+  }
 })
