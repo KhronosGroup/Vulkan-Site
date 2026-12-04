@@ -102,13 +102,23 @@ const ABSOLUTE_OR_FRAGMENT_RX = /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#|data:|mailto:)
  * reused on pages at a different depth, these page-relative paths break.
  * Normalising to component-root-relative makes the URLs portable; the loader
  * then prepends each page's own back-to-root prefix at injection time.
+ *
+ * Links to other components (e.g. the component explorer) point outside the
+ * component root, so `componentRoot` (e.g. "tutorial/latest") is needed to
+ * keep their leading "../" segments.
  */
-function rebaseUrl (value, sampleDirRelToRoot) {
+function rebaseUrl (value, sampleDirRelToRoot, componentRoot) {
   if (!value) return value
   if (ABSOLUTE_OR_FRAGMENT_RX.test(value)) return value
-  const base = sampleDirRelToRoot ? '/' + sampleDirRelToRoot + '/' : '/'
-  const resolved = path.posix.normalize(base + value)
-  return resolved.replace(/^\/+/, '')
+  const [, urlPath, suffix] = /^([^?#]*)(.*)$/.exec(value)
+  if (!urlPath) return value
+  const root = path.posix.join('/', componentRoot)
+  const resolved = path.posix.join(root, sampleDirRelToRoot, urlPath)
+  let rebased = path.posix.relative(root, resolved)
+  // path.relative drops the trailing slash of directory URLs.
+  if (!rebased) rebased = './'
+  else if (resolved.endsWith('/')) rebased += '/'
+  return rebased + suffix
 }
 
 /**
@@ -116,11 +126,11 @@ function rebaseUrl (value, sampleDirRelToRoot) {
  * `sampleDirRelToRoot` is the sample page's directory expressed relative to
  * the component@version output root (e.g. "" for a root-level page,
  * "source" for source/foo.html, "module/sub" for nested pages).
+ * `componentRoot` is that output root relative to the site root.
  */
-function rebaseNav (navHtml, sampleDirRelToRoot) {
-  const norm = sampleDirRelToRoot && sampleDirRelToRoot !== '.' ? sampleDirRelToRoot : ''
+function rebaseNav (navHtml, sampleDirRelToRoot, componentRoot) {
   return navHtml.replace(URL_REBASE_RX, (m, attr, q, val) => {
-    const next = rebaseUrl(val, norm)
+    const next = rebaseUrl(val, sampleDirRelToRoot, componentRoot)
     return next === val ? m : `${attr}${q}${next}${q}`
   })
 }
@@ -239,7 +249,7 @@ module.exports.register = function register ({ config = {} }) {
         if (block && block.text.length >= threshold) {
           const sampleDir = page.out.dirname.replace(/\\/g, '/')
           const sampleDirRelToRoot = path.posix.relative(componentRoot, sampleDir)
-          navHtml = rebaseNav(cleanNav(block.text), sampleDirRelToRoot)
+          navHtml = rebaseNav(cleanNav(block.text), sampleDirRelToRoot, componentRoot)
           break
         }
       }
