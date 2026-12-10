@@ -76,7 +76,7 @@
     var hash = window.location.hash
     if (hash) {
       if (hash.indexOf('%')) hash = decodeURIComponent(hash)
-      navLink = menuPanel.querySelector('.nav-link[href="' + hash + '"]')
+      navLink = menuPanel.querySelector('.nav-link[href="' + hash + '"]') || findSamePageLink(window.location.hash)
       if (!navLink) {
         var targetNode = document.getElementById(hash.slice(1))
         if (targetNode) {
@@ -86,7 +86,9 @@
             var id = current.id
             // NOTE: look for section heading
             if (!id && (id = SECT_CLASS_RX.test(current.className))) id = (current.firstElementChild || {}).id
-            if (id && (navLink = menuPanel.querySelector('.nav-link[href="#' + id + '"]'))) break
+            if (!id) continue
+            navLink = menuPanel.querySelector('.nav-link[href="#' + id + '"]') || findSamePageLink('#' + id)
+            if (navLink) break
           }
         }
       }
@@ -113,7 +115,14 @@
     scrollItemToMidpoint(menuPanel, navLink)
   }
 
-  if (menuPanel.querySelector('.nav-link[href^="#"]')) {
+  // NOTE finds a nav entry written as a path plus fragment that points into the current page
+  function findSamePageLink (hash) {
+    return find(menuPanel, '.nav-link[href*="#"]').filter(function (link) {
+      return link.pathname === window.location.pathname && (!hash || link.hash === hash)
+    })[0]
+  }
+
+  if (menuPanel.querySelector('.nav-link[href^="#"]') || findSamePageLink()) {
     if (window.location.hash) onHashChange()
     window.addEventListener('hashchange', onHashChange)
   }

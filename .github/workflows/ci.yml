@@ -50,7 +50,7 @@ on:
         type: string
       OpenXR_Commit_Hash:
         description: 'OpenXR Commit hash (branch name or tag) to use passed from the caller workflow'
-        default: 'main'
+        default: 'antora'
         required: false
         type: string
       Publish_Local:
@@ -185,7 +185,7 @@ jobs:
         with:
           repository: KhronosGroup/OpenXR-Docs
           path: ./OpenXR-Docs
-          ref: ${{ inputs.OpenXR_Commit_Hash > '' && inputs.OpenXR_Commit_Hash || 'main' }}
+          ref: ${{ inputs.OpenXR_Commit_Hash > '' && inputs.OpenXR_Commit_Hash || 'refs/pull/213/head' }}
 
       - name: "setup npm"
         uses: actions/setup-node@v6
@@ -370,8 +370,12 @@ jobs:
           path: combined_output
           retention-days: 5
 
+      # combined_output holds every component. Each index keeps only its own
+      # corpus (DOCS_CORPUS): Vulkan everything except the openxr* components,
+      # OpenXR only those. They are published as separate MCP endpoints.
       - name: 'Build Vulkan docs MCP index'
         env:
+          DOCS_CORPUS: vulkan
           VULKAN_DOCS_INDEX_SOURCE_REF: ${{ github.sha }}
         run: |
           python3 mcp-Vulkan/docs-index/build_index.py \
@@ -384,4 +388,30 @@ jobs:
         with:
           name: vulkanDocsIndex
           path: vulkan-docs-index.db
+          retention-days: 5
+
+      # Skipped when this build did not include the OpenXR component, so an
+      # empty index is never built, uploaded, or later published over a good one.
+      - name: 'Build OpenXR docs MCP index'
+        if: ${{ (github.event.inputs.Include_OpenXR || 'true') != 'false' }}
+        env:
+          DOCS_CORPUS: openxr
+          OPENXR_DOCS_INDEX_SOURCE_REF: ${{ github.sha }}
+        run: |
+          if [ ! -d combined_output/openxr ]; then
+            echo "No openxr component in combined_output; not building an OpenXR index."
+            exit 0
+          fi
+          python3 mcp-Vulkan/docs-index/build_index.py \
+            --source combined_output \
+            --db openxr-docs-index.db \
+            --source-ref "$OPENXR_DOCS_INDEX_SOURCE_REF"
+
+      - name: 'Upload OpenXR docs MCP index artifact'
+        if: ${{ (github.event.inputs.Include_OpenXR || 'true') != 'false' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: openxrDocsIndex
+          path: openxr-docs-index.db
+          if-no-files-found: ignore
           retention-days: 5
