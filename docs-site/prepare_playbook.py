@@ -82,7 +82,7 @@ def main():
         'GLSL': args.glsl.lower() == 'true',
         'Vulkan-Docs': args.docs.lower() == 'true',
         'Vulkan-Samples': args.samples.lower() == 'true',
-        'Vulkan-Tutorial': args.tutorial.lower() == 'true'
+        'Vulkan-Tutorial': args.tutorial.lower() == 'true',
         'OpenXR-Docs': args.openxr.lower() == 'true',
     }
 
