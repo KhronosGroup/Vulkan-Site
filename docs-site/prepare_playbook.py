@@ -82,7 +82,7 @@ def main():
         'GLSL': args.glsl.lower() == 'true',
         'Vulkan-Docs': args.docs.lower() == 'true',
         'Vulkan-Samples': args.samples.lower() == 'true',
-        'Vulkan-Tutorial': args.tutorial.lower() == 'true'
+        'Vulkan-Tutorial': args.tutorial.lower() == 'true',
         'OpenXR-Docs': args.openxr.lower() == 'true',
     }
 
@@ -93,7 +93,7 @@ def main():
         {'url': '../GLSL', 'branches': 'HEAD', 'start_paths': 'antora, antora/glslext', 'name': 'GLSL'},
         {'url': '../Vulkan-Docs', 'branches': 'HEAD', 'start_paths': 'antora/spec, antora/features, antora/refpages', 'name': 'Vulkan-Docs'},
         {'url': '../Vulkan-Samples', 'branches': 'HEAD', 'start_path': 'antora', 'name': 'Vulkan-Samples'},
-        {'url': '../Vulkan-Tutorial', 'branches': 'HEAD', 'start_path': 'antora', 'name': 'Vulkan-Tutorial'}
+        {'url': '../Vulkan-Tutorial', 'branches': 'HEAD', 'start_path': 'antora', 'name': 'Vulkan-Tutorial'},
         {'url': '../OpenXR-Docs', 'branches': 'HEAD', 'start_paths': 'specification/antora/openxr', 'name': 'OpenXR-Docs'},
     ]
 
