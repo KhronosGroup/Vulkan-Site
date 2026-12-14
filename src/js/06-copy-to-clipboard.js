@@ -39,9 +39,10 @@
     if (supportsCopy) {
       ;(copy = document.createElement('button')).className = 'copy-button'
       copy.setAttribute('type', 'button')
-      copy.setAttribute('title', 'Copy to clipboard')
       var langName = language && language !== 'console' ? language.toUpperCase() + ' ' : ''
-      copy.setAttribute('aria-label', 'Copy ' + langName + 'code to clipboard')
+      var copyLabel = 'Copy ' + langName + 'code to clipboard'
+      copy.setAttribute('title', copyLabel)
+      copy.setAttribute('aria-label', copyLabel)
       // Draw the icon inline (octicon "clippy") instead of loading it from the
       // UI bundle, so the button cannot end up blank if the image is missing.
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')

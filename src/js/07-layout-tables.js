@@ -42,3 +42,24 @@
     blocks.forEach(function (block) { observer.observe(block) })
   }
 })()
+
+;(function () {
+  'use strict'
+
+  // With font icons the admonition label (Note, Warning, ...) is drawn from the
+  // icon's title. It reads visually as a heading, so expose it as one, one level
+  // below the heading it follows.
+  var level = 1
+  var selector = '.doc h1, .doc h2, .doc h3, .doc h4, .doc h5, .doc h6, .doc .admonitionblock td.icon i[title]'
+  ;[].slice.call(document.querySelectorAll(selector)).forEach(function (el) {
+    var match = /^H([1-6])$/.exec(el.tagName)
+    if (match) {
+      // the in-page table of contents is not part of the content outline
+      if (!el.closest('.toc')) level = Number(match[1])
+      return
+    }
+    el.setAttribute('role', 'heading')
+    el.setAttribute('aria-level', Math.min(level + 1, 6))
+    el.setAttribute('aria-label', el.getAttribute('title'))
+  })
+})()
