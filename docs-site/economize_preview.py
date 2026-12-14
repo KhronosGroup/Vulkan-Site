@@ -114,7 +114,7 @@ def fix_root_index(site_dir, pr_name):
     """Rewrite root index.html so its meta-refresh stays inside the PR folder.
 
     Antora emits an absolute production URL (e.g. https://github.khronos.org/
-    Vulkan-Site/spec/latest/index.html). When the preview is served from a
+    Khronos-Site/spec/latest/index.html). When the preview is served from a
     subdirectory that URL takes reviewers to the live site instead of the PR
     preview. We walk the URL path segments until we find one that exists as an
     entry in site_dir and use the remainder as a relative redirect.

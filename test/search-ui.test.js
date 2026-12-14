@@ -60,7 +60,7 @@ describe('findTermPosition', () => {
 // buildHighlightedText
 // ---------------------------------------------------------------------------
 //
-// Regression coverage for https://github.com/KhronosGroup/Vulkan-Site/issues/174 -
+// Regression coverage for https://github.com/KhronosGroup/Khronos-Site/issues/174 -
 // searching "spir-v" matched both a "spir" term and an overlapping "v" term, and
 // each was rendered as its own highlight, duplicating text ("SPIR-V" + "V" =
 // "SPIR-VV" in the rendered search result). See the "search index integration"
@@ -136,7 +136,7 @@ describe('getTermPosition', () => {
 // fields title/name/text/component/keyword with the same boosts) and runs
 // real queries through the exported `search()` function - the same 3-tier
 // exact -> prefix-wildcard -> contains-wildcard fallback the site uses. This
-// is what https://github.com/KhronosGroup/Vulkan-Site/issues/211 asks for: a
+// is what https://github.com/KhronosGroup/Khronos-Site/issues/211 asks for: a
 // harness that catches "a common query returns nothing" regressions, not by
 // re-testing the highlighting logic but by exercising the actual query path
 // against representative content.
