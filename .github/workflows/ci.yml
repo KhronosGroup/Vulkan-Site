@@ -23,6 +23,11 @@ on:
         default: 'main'
         required: false
         type: string
+      OpenCL_Commit_Hash:
+        description: 'OpenCL-Docs Commit hash (branch name or tag) to use passed from the caller workflow'
+        default: 'antora'
+        required: false
+        type: string
       GLSL_Commit_Hash:
         description: 'GLSL Commit hash (branch name or tag) to use passed from the caller workflow'
         default: 'main'
@@ -33,13 +38,13 @@ on:
         default: 'main'
         required: false
         type: string
-      DOC_Commit_Hash:
-        description: 'Docs Commit hash (branch name or tag) to use passed from the caller workflow'
+      Samples_Commit_Hash:
+        description: 'Samples Commit hash (branch name or tag) to use passed from the caller workflow'
         default: 'main'
         required: false
         type: string
-      Samples_Commit_Hash:
-        description: 'Samples Commit hash (branch name or tag) to use passed from the caller workflow'
+      DOC_Commit_Hash:
+        description: 'Docs Commit hash (branch name or tag) to use passed from the caller workflow'
         default: 'main'
         required: false
         type: string
@@ -53,8 +58,8 @@ on:
         default: true
         required: false
         type: boolean
-      Include_Guide:
-        description: 'Should include the Vulkan-Guide module'
+      Include_OpenCL:
+        description: 'Should include the OpenCL-Docs module'
         default: true
         required: false
         type: boolean
@@ -63,13 +68,18 @@ on:
         default: true
         required: false
         type: boolean
-      Include_Docs:
-        description: 'Should include the Vulkan-Docs module'
+      Include_Guide:
+        description: 'Should include the Vulkan-Guide module'
         default: true
         required: false
         type: boolean
       Include_Samples:
         description: 'Should include the Vulkan-Samples module'
+        default: true
+        required: false
+        type: boolean
+      Include_Docs:
+        description: 'Should include the Vulkan-Docs module'
         default: true
         required: false
         type: boolean
@@ -129,6 +139,14 @@ jobs:
           path: build/ui-bundle.zip
           key: ${{ runner.os }}-ui-${{ hashFiles('src/**', 'package-lock.json', 'gulpfile.js') }}
 
+      - name: "checkout OpenCL Specification"
+        if: ${{ (github.event.inputs.Include_OpenCL || 'true') != 'false' }}
+        uses: actions/checkout@v5
+        with:
+          repository: KhronosGroup/OpenCL-Docs
+          path: ./OpenCL-Docs
+          ref: ${{ inputs.OpenCL_Commit_Hash > '' && inputs.OpenCL_Commit_Hash || 'main' }}
+
       - name: "checkout GLSL"
         if: ${{ (github.event.inputs.Include_GLSL || 'true') != 'false' }}
         uses: actions/checkout@v5
@@ -145,14 +163,6 @@ jobs:
           path: ./Vulkan-Guide
           ref: ${{ inputs.Guide_Commit_Hash > '' && inputs.Guide_Commit_Hash || 'main' }}
 
-      - name: "Checkout Vulkan Docs"
-        if: ${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}
-        uses: actions/checkout@v5
-        with:
-          repository: KhronosGroup/Vulkan-Docs
-          path: ./Vulkan-Docs
-          ref: ${{ inputs.DOC_Commit_Hash > '' && inputs.DOC_Commit_Hash || 'main' }}
-
       - name: "Checkout Vulkan Samples"
         if: ${{ (github.event.inputs.Include_Samples || 'true') != 'false' }}
         uses: actions/checkout@v5
@@ -160,6 +170,14 @@ jobs:
           repository: KhronosGroup/Vulkan-Samples
           path: ./Vulkan-Samples
           ref: ${{ inputs.Samples_Commit_Hash > '' && inputs.Samples_Commit_Hash || 'main' }}
+
+      - name: "Checkout Vulkan Docs"
+        if: ${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}
+        uses: actions/checkout@v5
+        with:
+          repository: KhronosGroup/Vulkan-Docs
+          path: ./Vulkan-Docs
+          ref: ${{ inputs.DOC_Commit_Hash > '' && inputs.DOC_Commit_Hash || 'main' }}
 
       - name: "Checkout Vulkan Tutorial"
         if: ${{ (github.event.inputs.Include_Tutorial || 'true') != 'false' }}
@@ -222,6 +240,7 @@ jobs:
 
       - name: "prepare repos with make (parallel)"
         run: |
+          if [[ "${{ (github.event.inputs.Include_OpenCL || 'true') != 'false' }}" == "true" ]]; then make prep-opencl & fi
           if [[ "${{ (github.event.inputs.Include_GLSL || 'true') != 'false' }}" == "true" ]]; then make prep-glsl & fi
           if [[ "${{ (github.event.inputs.Include_Guide || 'true') != 'false' }}" == "true" ]]; then make prep-guide & fi
           if [[ "${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}" == "true" ]]; then make prep-docs & fi
@@ -235,8 +254,9 @@ jobs:
       - name: "Prepare Antora Playbook"
         run: |
           python3 docs-site/prepare_playbook.py \
-            --guide "${{ (github.event.inputs.Include_Guide || 'true') != 'false' }}" \
+            --opencl "${{ (github.event.inputs.Include_OpenCL || 'true') != 'false' }}" \
             --glsl "${{ (github.event.inputs.Include_GLSL || 'true') != 'false' }}" \
+            --guide "${{ (github.event.inputs.Include_Guide || 'true') != 'false' }}" \
             --docs "${{ (github.event.inputs.Include_Docs || 'true') != 'false' }}" \
             --samples "${{ (github.event.inputs.Include_Samples || 'true') != 'false' }}" \
             --tutorial "${{ (github.event.inputs.Include_Tutorial || 'true') != 'false' }}" \
