@@ -110,38 +110,53 @@ describe('cleanNav', () => {
 // rebaseUrl
 // ---------------------------------------------------------------------------
 
+const ROOT = 'spec/latest'
+
 describe('rebaseUrl', () => {
   it('returns absolute URLs unchanged', () => {
-    assert.equal(rebaseUrl('https://example.com/x', 'source'), 'https://example.com/x')
-    assert.equal(rebaseUrl('//cdn/x', 'source'), '//cdn/x')
-    assert.equal(rebaseUrl('/already/absolute.html', 'source'), '/already/absolute.html')
-    assert.equal(rebaseUrl('mailto:a@b.c', 'source'), 'mailto:a@b.c')
-    assert.equal(rebaseUrl('data:image/png;base64,xx', 'source'), 'data:image/png;base64,xx')
+    assert.equal(rebaseUrl('https://example.com/x', 'source', ROOT), 'https://example.com/x')
+    assert.equal(rebaseUrl('//cdn/x', 'source', ROOT), '//cdn/x')
+    assert.equal(rebaseUrl('/already/absolute.html', 'source', ROOT), '/already/absolute.html')
+    assert.equal(rebaseUrl('mailto:a@b.c', 'source', ROOT), 'mailto:a@b.c')
+    assert.equal(rebaseUrl('data:image/png;base64,xx', 'source', ROOT), 'data:image/png;base64,xx')
   })
 
   it('returns fragment-only URLs unchanged', () => {
-    assert.equal(rebaseUrl('#section', 'source'), '#section')
+    assert.equal(rebaseUrl('#section', 'source', ROOT), '#section')
   })
 
   it('returns the value unchanged when sample is at the component root', () => {
-    assert.equal(rebaseUrl('source/foo.html', ''), 'source/foo.html')
-    assert.equal(rebaseUrl('source/foo.html', '.'), 'source/foo.html')
+    assert.equal(rebaseUrl('source/foo.html', '', ROOT), 'source/foo.html')
+    assert.equal(rebaseUrl('source/foo.html', '.', ROOT), 'source/foo.html')
   })
 
   it('prefixes a sibling-relative href with the sample directory', () => {
     // Sample lives in source/, href is sibling — rebased value points into source/.
-    assert.equal(rebaseUrl('VK_AMDX_dense_geometry_format.html', 'source'),
+    assert.equal(rebaseUrl('VK_AMDX_dense_geometry_format.html', 'source', ROOT),
       'source/VK_AMDX_dense_geometry_format.html')
   })
 
   it('resolves leading ../ against the sample directory', () => {
-    assert.equal(rebaseUrl('../proposals/foo.html', 'source'), 'proposals/foo.html')
+    assert.equal(rebaseUrl('../proposals/foo.html', 'source', ROOT), 'proposals/foo.html')
+  })
+
+  it('keeps the ../ segments of links to other components', () => {
+    assert.equal(rebaseUrl('../../guide/latest/index.html', '', ROOT),
+      '../../guide/latest/index.html')
+    assert.equal(rebaseUrl('../../../../guide/latest/index.html', 'module/sub', ROOT),
+      '../../guide/latest/index.html')
+  })
+
+  it('preserves trailing slashes, queries and fragments', () => {
+    assert.equal(rebaseUrl('../sub/', 'source', ROOT), 'sub/')
+    assert.equal(rebaseUrl('../', 'source', ROOT), './')
+    assert.equal(rebaseUrl('foo.html?a=1#b/../c', 'source', ROOT), 'source/foo.html?a=1#b/../c')
   })
 
   it('handles deeper sample directories', () => {
-    assert.equal(rebaseUrl('foo.html', 'module/sub'), 'module/sub/foo.html')
-    assert.equal(rebaseUrl('../bar.html', 'module/sub'), 'module/bar.html')
-    assert.equal(rebaseUrl('../../top.html', 'module/sub'), 'top.html')
+    assert.equal(rebaseUrl('foo.html', 'module/sub', ROOT), 'module/sub/foo.html')
+    assert.equal(rebaseUrl('../bar.html', 'module/sub', ROOT), 'module/bar.html')
+    assert.equal(rebaseUrl('../../top.html', 'module/sub', ROOT), 'top.html')
   })
 })
 
@@ -152,28 +167,28 @@ describe('rebaseUrl', () => {
 describe('rebaseNav', () => {
   it('rewrites href values to be component-root-relative', () => {
     const nav = '<a href="VK_AMDX_dense_geometry_format.html">x</a>'
-    const out = rebaseNav(nav, 'source')
+    const out = rebaseNav(nav, 'source', ROOT)
     assert.ok(out.includes('href="source/VK_AMDX_dense_geometry_format.html"'))
   })
 
   it('rewrites src values too', () => {
     const nav = '<img src="icon.png">'
-    assert.ok(rebaseNav(nav, 'source').includes('src="source/icon.png"'))
+    assert.ok(rebaseNav(nav, 'source', ROOT).includes('src="source/icon.png"'))
   })
 
   it('leaves nav unchanged when sample is at the component root', () => {
     const nav = '<a href="source/foo.html">f</a><a href="bar.html">b</a>'
-    assert.equal(rebaseNav(nav, ''), nav)
+    assert.equal(rebaseNav(nav, '', ROOT), nav)
   })
 
   it('preserves absolute and fragment URLs', () => {
     const nav = '<a href="https://x/y">x</a><a href="#anchor">y</a><a href="/abs.html">z</a>'
-    assert.equal(rebaseNav(nav, 'source'), nav)
+    assert.equal(rebaseNav(nav, 'source', ROOT), nav)
   })
 
   it('handles multiple links in one nav', () => {
     const nav = '<a href="a.html">A</a><a href="b.html">B</a>'
-    const out = rebaseNav(nav, 'source')
+    const out = rebaseNav(nav, 'source', ROOT)
     assert.ok(out.includes('href="source/a.html"'))
     assert.ok(out.includes('href="source/b.html"'))
   })
